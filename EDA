@@ -1,0 +1,109 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import numpy as np
+from sklearn.preprocessing import LabelEncoder
+
+# Chargement du fichier CSV
+df = pd.read_csv("cdr_dataset_final.csv", parse_dates=["Origination Date & Time"])
+
+# Remplacer les valeurs manquantes par "Normal"
+df['fraud_type'] = df['fraud_type'].fillna('Normal')
+
+# Extraire l'heure de l'appel
+df['hour'] = df['Origination Date & Time'].dt.hour
+
+# Encodage de fraud_type en numérique
+le = LabelEncoder()
+df['fraud_type_encoded'] = le.fit_transform(df['fraud_type'])
+
+# ==================== 1. Répartition des types de fraude ====================
+plt.figure(figsize=(10, 5))
+df['fraud_type'].value_counts().plot(
+    kind='bar',
+    color='skyblue',
+    edgecolor='black',
+    title='Répartition des types de fraude'
+)
+plt.xlabel('Type de fraude')
+plt.ylabel("Nombre d'appels")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.grid(axis='y', linestyle='--', alpha=0.5)
+plt.show()
+
+# ==================== 2. Fréquence horaire des appels selon le type de fraude ====================
+plt.figure(figsize=(14, 7))
+
+# Tri des types de fraude par fréquence
+fraud_order = df['fraud_type'].value_counts().index
+
+sns.countplot(
+    x='hour',
+    hue='fraud_type',
+    data=df,
+    order=np.arange(24),
+    hue_order=fraud_order,
+    palette='tab10'
+)
+
+plt.title('Appels par heure selon le type de fraude', fontsize=16, weight='bold')
+plt.xlabel('Heure de la journée', fontsize=12)
+plt.ylabel("Nombre d'appels", fontsize=12)
+plt.xticks(np.arange(24))
+plt.legend(title='Type de fraude', bbox_to_anchor=(1.01, 1), loc='upper left', fontsize=10)
+plt.grid(axis='y', linestyle='--', alpha=0.6)
+
+# Ajuster la hauteur de l'axe Y
+y_max = df['hour'].value_counts().max() + 10
+plt.ylim(0, y_max)
+
+plt.tight_layout()
+plt.show()
+
+# ==================== 3. Durée des appels selon le type de fraude ====================
+plt.figure(figsize=(14, 7))
+sns.boxplot(x='fraud_type', y='Call Duration (s)', data=df, palette='Set2')
+plt.title('Durée des appels par type de fraude', fontsize=16)
+plt.xlabel('Type de fraude', fontsize=12)
+plt.ylabel('Durée (secondes)', fontsize=12)
+plt.xticks(rotation=45)
+plt.grid(axis='y', linestyle='--', alpha=0.5)
+plt.tight_layout()
+plt.show()
+
+# ==================== 4. Courbe de densité des durées selon la fraude ====================
+plt.figure(figsize=(14, 7))
+sns.kdeplot(
+    data=df,
+    x='Call Duration (s)',
+    hue='fraud_type',
+    common_norm=False,
+    fill=True,
+    alpha=0.3
+)
+plt.title('Distribution de la durée des appels par type de fraude', fontsize=16)
+plt.xlabel('Durée (secondes)', fontsize=12)
+plt.grid(axis='y', linestyle='--', alpha=0.5)
+plt.tight_layout()
+plt.show()
+
+# ==================== 5. Matrice de corrélation avec toutes les colonnes numériques ====================
+numeric_df = df.select_dtypes(include=[np.number])
+
+corr_matrix = numeric_df.corr()
+
+plt.figure(figsize=(12, 10))
+sns.heatmap(
+    corr_matrix,
+    annot=True,
+    cmap='coolwarm',
+    vmin=-1, vmax=1,
+    center=0,
+    square=True,
+    linewidths=0.5,
+    cbar_kws={"shrink": 0.75}
+)
+plt.title("Matrice de corrélation - toutes les variables numériques", fontsize=16, fontweight='bold')
+plt.tight_layout()
+plt.show()
